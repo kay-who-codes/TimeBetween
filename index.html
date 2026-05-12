@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Time Between</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:           #131313;
+      --surface:      #1c1c1c;
+      --surface-2:    #242424;
+      --border:       #2e2e2e;
+      --text:         #e0e0e0;
+      --text-muted:   #6b6b6b;
+      --green:        #68df6c;
+      --blue:         #71aefe;
+      --green-dim:    rgba(104,223,108,.12);
+      --blue-dim:     rgba(113,174,254,.12);
+      --radius:       14px;
+      --radius-sm:    8px;
+      --mono:         'DM Mono', monospace;
+      --sans:         'Syne', sans-serif;
+      --transition:   .25s cubic-bezier(.4,0,.2,1);
+    }
+
+    html { font-size: 16px; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 16px 60px;
+    }
+
+    /* ── Header ── */
+    header {
+      width: 100%;
+      max-width: 780px;
+      padding: 40px 0 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    header h1 {
+      font-size: clamp(2rem, 6vw, 3.4rem);
+      font-weight: 800;
+      letter-spacing: -.03em;
+      line-height: 1;
+      color: #fff;
+    }
+    header h1 span { color: var(--green); }
+    header p {
+      font-family: var(--mono);
+      font-size: .75rem;
+      color: var(--text-muted);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    /* ── Main ── */
+    main {
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* ── Date inputs card ── */
+    .inputs-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px 24px;
+    }
+    @media (max-width: 520px) {
+      .inputs-card { grid-template-columns: 1fr; gap: 16px; }
+    }
+
+    .field { display: flex; flex-direction: column; gap: 8px; }
+    .field label {
+      font-family: var(--mono);
+      font-size: .7rem;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .field label span {
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      margin-right: 6px;
+      vertical-align: middle;
+      position: relative; top: -1px;
+    }
+    .field label span.green { background: var(--green); }
+    .field label span.blue  { background: var(--blue);  }
+
+    input[type="datetime-local"] {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: .85rem;
+      padding: 14px 14px;
+      width: 100%;
+      min-height: 48px;
+      outline: none;
+      transition: border-color var(--transition), box-shadow var(--transition);
+      color-scheme: dark;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+    input[type="datetime-local"]:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px var(--green-dim);
+    }
+
+    /* swap row */
+    .swap-row {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .swap-row hr {
+      flex: 1;
+      border: none;
+      border-top: 1px solid var(--border);
+    }
+    .swap-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      width: 36px; height: 36px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: color var(--transition), border-color var(--transition), transform var(--transition);
+      flex-shrink: 0;
+    }
+    .swap-btn:hover { color: var(--green); border-color: var(--green); }
+    .swap-btn:active { transform: rotate(180deg) scale(.9); }
+    .swap-btn svg { width: 16px; height: 16px; }
+
+    /* ── Diff summary pill ── */
+    .summary-pill {
+      background: var(--green-dim);
+      border: 1px solid rgba(104,223,108,.25);
+      border-radius: 100px;
+      padding: 10px 20px;
+      font-family: var(--mono);
+      font-size: .78rem;
+      color: var(--green);
+      text-align: center;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity var(--transition);
+    }
+    .summary-pill.negative {
+      background: rgba(254,113,113,.1);
+      border-color: rgba(254,113,113,.25);
+      color: #fe7171;
+    }
+
+    /* ── Results grid ── */
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+      gap: 12px;
+    }
+
+    .result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color var(--transition), transform var(--transition), box-shadow var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+    .result-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity var(--transition);
+      pointer-events: none;
+    }
+    .result-card.green-card::after { background: var(--green-dim); }
+    .result-card.blue-card::after  { background: var(--blue-dim);  }
+    .result-card:hover { transform: translateY(-2px); }
+    .result-card.green-card:hover { border-color: rgba(104,223,108,.35); box-shadow: 0 4px 20px rgba(104,223,108,.08); }
+    .result-card.green-card:hover::after { opacity: 1; }
+    .result-card.blue-card:hover  { border-color: rgba(113,174,254,.35); box-shadow: 0 4px 20px rgba(113,174,254,.08); }
+    .result-card.blue-card:hover::after  { opacity: 1; }
+
+    .result-card .label {
+      font-family: var(--mono);
+      font-size: .65rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      position: relative;
+    }
+    .result-card .value {
+      font-family: var(--mono);
+      font-size: clamp(1.3rem, 3.5vw, 1.85rem);
+      font-weight: 500;
+      letter-spacing: -.02em;
+      line-height: 1.1;
+      position: relative;
+      transition: color var(--transition);
+    }
+    .result-card.green-card .value { color: var(--green); }
+    .result-card.blue-card  .value { color: var(--blue);  }
+
+    .result-card .sub {
+      font-family: var(--mono);
+      font-size: .68rem;
+      color: var(--text-muted);
+      position: relative;
+    }
+
+    /* number animation */
+    @keyframes pop {
+      0%   { transform: scale(1); }
+      40%  { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+    .pop { animation: pop .2s ease; }
+
+    /* ── Footer ── */
+    footer {
+      margin-top: 32px;
+      font-family: var(--mono);
+      font-size: .68rem;
+      color: var(--text-muted);
+      text-align: center;
+      letter-spacing: .06em;
+    }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>time<span>between</span></h1>
+  <p>Calculate the gap between any two moments</p>
+</header>
+
+<main>
+
+  <!-- Input card -->
+  <section class="inputs-card" aria-label="Date range inputs">
+
+    <div class="field">
+      <label for="dt-start"><span class="green"></span>Start</label>
+      <input type="datetime-local" id="dt-start" />
+    </div>
+
+    <div class="field">
+      <label for="dt-end"><span class="blue"></span>End</label>
+      <input type="datetime-local" id="dt-end" />
+    </div>
+
+    <div class="swap-row">
+      <hr />
+      <button class="swap-btn" id="swap-btn" title="Swap dates" aria-label="Swap start and end dates">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 16V4m0 0L3 8m4-4 4 4"/><path d="M17 8v12m0 0 4-4m-4 4-4-4"/>
+        </svg>
+      </button>
+      <hr />
+    </div>
+
+  </section>
+
+  <!-- Summary pill -->
+  <div class="summary-pill" id="summary" role="status" aria-live="polite">—</div>
+
+  <!-- Results -->
+  <section class="results-grid" aria-label="Calculated time differences">
+
+    <div class="result-card green-card">
+      <div class="label">Seconds</div>
+      <div class="value" id="r-seconds">—</div>
+      <div class="sub" id="s-seconds"></div>
+    </div>
+
+    <div class="result-card green-card">
+      <div class="label">Minutes</div>
+      <div class="value" id="r-minutes">—</div>
+      <div class="sub" id="s-minutes"></div>
+    </div>
+
+    <div class="result-card green-card">
+      <div class="label">Hours</div>
+      <div class="value" id="r-hours">—</div>
+      <div class="sub" id="s-hours"></div>
+    </div>
+
+    <div class="result-card green-card">
+      <div class="label">Days</div>
+      <div class="value" id="r-days">—</div>
+      <div class="sub" id="s-days"></div>
+    </div>
+
+    <div class="result-card blue-card">
+      <div class="label">Weeks</div>
+      <div class="value" id="r-weeks">—</div>
+      <div class="sub" id="s-weeks"></div>
+    </div>
+
+    <div class="result-card blue-card">
+      <div class="label">Weekends</div>
+      <div class="value" id="r-weekends">—</div>
+      <div class="sub" id="s-weekends"></div>
+    </div>
+
+    <div class="result-card blue-card">
+      <div class="label">Months</div>
+      <div class="value" id="r-months">—</div>
+      <div class="sub" id="s-months"></div>
+    </div>
+
+    <div class="result-card blue-card">
+      <div class="label">Years</div>
+      <div class="value" id="r-years">—</div>
+      <div class="sub" id="s-years"></div>
+    </div>
+
+    <div class="result-card green-card">
+      <div class="label">Moon Cycles</div>
+      <div class="value" id="r-moon">—</div>
+      <div class="sub" id="s-moon"></div>
+    </div>
+
+  </section>
+
+</main>
+
+<footer>No external dependencies · All calculations local</footer>
+
+<script>
+  /* ── Helpers ── */
+  const fmt = n => Number.isFinite(n)
+    ? n.toLocaleString('en-GB', { maximumFractionDigits: 4 })
+    : '—';
+
+  const fmtInt = n => Number.isFinite(n)
+    ? Math.floor(Math.abs(n)).toLocaleString('en-GB')
+    : '—';
+
+  function toLocalISOString(d) {
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  /* ── Init inputs to now / now+30d ── */
+  const now  = new Date();
+  const then = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+
+  const startEl = document.getElementById('dt-start');
+  const endEl   = document.getElementById('dt-end');
+
+  startEl.value = toLocalISOString(now);
+  endEl.value   = toLocalISOString(then);
+
+  /* ── Animate value change ── */
+  function animVal(el, text) {
+    if (el.textContent === text) return;
+    el.textContent = text;
+    el.classList.remove('pop');
+    void el.offsetWidth; // reflow
+    el.classList.add('pop');
+  }
+
+  /* ── Count weekend days between two dates ── */
+  function countWeekends(start, end) {
+    const s = new Date(Math.min(start, end));
+    const e = new Date(Math.max(start, end));
+    s.setHours(0,0,0,0); e.setHours(0,0,0,0);
+    let count = 0;
+    const d = new Date(s);
+    while (d <= e) {
+      const day = d.getDay();
+      if (day === 0 || day === 6) count++;
+      d.setDate(d.getDate() + 1);
+    }
+    return count;
+  }
+
+  /* ── Precise months between ── */
+  function monthsBetween(a, b) {
+    const start = a < b ? a : b;
+    const end   = a < b ? b : a;
+    let months = (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth());
+    // fractional part
+    const dayFrac = (end.getDate() - start.getDate()) / 30.436875;
+    return months + dayFrac;
+  }
+
+  /* ── Main calculate ── */
+  function calculate() {
+    const sv = startEl.value, ev = endEl.value;
+    if (!sv || !ev) return;
+
+    const s = new Date(sv);
+    const e = new Date(ev);
+    const diffMs = e - s;
+    const absDiffMs = Math.abs(diffMs);
+    const neg = diffMs < 0;
+
+    // pill
+    const pill = document.getElementById('summary');
+    pill.classList.toggle('negative', neg);
+
+    if (absDiffMs === 0) {
+      pill.textContent = 'Both dates are the same moment';
+      clearResults();
+      return;
+    }
+
+    const totalSec  = absDiffMs / 1000;
+    const totalMin  = totalSec  / 60;
+    const totalHrs  = totalMin  / 60;
+    const totalDays = totalHrs  / 24;
+    const totalWks  = totalDays / 7;
+    const SYNODIC   = 29.53059;      // lunar synodic month in days
+    const moonCycles = totalDays / SYNODIC;
+    const totalMonths = Math.abs(monthsBetween(s, e));
+    const totalYears  = totalMonths / 12;
+    const weekends    = countWeekends(s, e);
+
+    // summary text
+    const yrs  = Math.floor(totalYears);
+    const mons = Math.floor(totalMonths % 12);
+    const days = Math.floor(totalDays % 30.436875);
+    const parts = [];
+    if (yrs  > 0) parts.push(`${yrs} yr${yrs!==1?'s':''}`);
+    if (mons > 0) parts.push(`${mons} mo${mons!==1?'s':''}`);
+    if (days > 0 || parts.length === 0) parts.push(`${days} day${days!==1?'s':''}`);
+    pill.textContent = (neg ? '← ' : '') + parts.join(', ') + (neg ? ' in the past' : ' apart');
+
+    const set = (id, sid, val, sub) => {
+      animVal(document.getElementById(id), fmt(val));
+      document.getElementById(sid).textContent = sub || '';
+    };
+
+    set('r-seconds',  's-seconds',  totalSec,    `≈ ${fmtInt(totalSec / 3600)} person-hours`);
+    set('r-minutes',  's-minutes',  totalMin,    `${fmtInt(totalMin / 60)} whole hours`);
+    set('r-hours',    's-hours',    totalHrs,    `${fmtInt(totalHrs / 24)} whole days`);
+    set('r-days',     's-days',     totalDays,   `${fmtInt(totalDays / 7)} full weeks`);
+    set('r-weeks',    's-weeks',    totalWks,    `${fmtInt(totalWks)} complete weeks`);
+    set('r-weekends', 's-weekends', weekends,    `Sat & Sun days`);
+    set('r-months',   's-months',  totalMonths,  `${fmtInt(totalMonths / 12)} whole years`);
+    set('r-years',    's-years',   totalYears,   `${fmtInt(totalYears * 365.25)} days total`);
+    set('r-moon',     's-moon',    moonCycles,   `× ${SYNODIC}-day synodic cycle`);
+  }
+
+  function clearResults() {
+    ['seconds','minutes','hours','days','weeks','weekends','months','years','moon'].forEach(k => {
+      document.getElementById(`r-${k}`).textContent = '—';
+      document.getElementById(`s-${k}`).textContent = '';
+    });
+  }
+
+  /* ── Swap button ── */
+  document.getElementById('swap-btn').addEventListener('click', () => {
+    const tmp = startEl.value;
+    startEl.value = endEl.value;
+    endEl.value = tmp;
+    calculate();
+  });
+
+  /* ── Live update ── */
+  startEl.addEventListener('input', calculate);
+  endEl.addEventListener('input', calculate);
+
+  /* ── Initial render ── */
+  calculate();
+</script>
+
+</body>
+</html>
